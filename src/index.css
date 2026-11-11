@@ -1,0 +1,293 @@
+:root {
+  --encre: #1E2422;          /* charbon vert foncé — texte principal */
+  --encre-doux: #66716C;     /* texte secondaire */
+  --large: #F6F5F1;          /* fond de page */
+  --surface: #FFFFFF;
+  --bordure: #E4E1D8;
+
+  --marque-rouge: #D9123A;       /* rouge GULFCAM — accent primaire / marque (couleur exacte de la charte) */
+  --marque-rouge-sombre: #A80E2E;
+  --marque-jaune: #F2B705;       /* jaune/or GULFCAM */
+  --marque-jaune-fond: #FCF0CC;
+  --marque-vert: #156C3A;        /* vert GULFCAM — succès / positif (lisibilité) */
+  --marque-vert-profond: #0D5031; /* vert bandeau de la charte — utilisé pour les fonds de marque */
+  --marque-bleu-ciel: #8CC0E0;    /* touche bleu ciel de la charte, utilisée en accent discret */
+  --gris-clair-fond: #B7B2A2;    /* gris chaud plus soutenu pour les indicateurs neutres */
+
+  --danger: #B4132F;
+  --danger-fond: #FBEAEA;
+  --succes: #156C3A;
+  --succes-fond: #E5F2E9;
+
+  --radius: 10px;
+  --ombre: 0 1px 2px rgba(30, 36, 34, 0.06), 0 4px 16px rgba(30, 36, 34, 0.05);
+
+  /* Fond général : camaïeu rouge / or / vert de la charte GULFCAM, plus une touche
+     de bleu ciel, discret derrière les cartes blanches */
+  --degrade-app:
+    radial-gradient(circle at 6% 6%, rgba(217, 18, 58, 0.09), transparent 36%),
+    radial-gradient(circle at 94% 10%, rgba(242, 183, 5, 0.16), transparent 42%),
+    radial-gradient(circle at 88% 55%, rgba(140, 192, 224, 0.12), transparent 40%),
+    radial-gradient(circle at 40% 100%, rgba(13, 80, 49, 0.11), transparent 46%),
+    var(--large);
+
+  /* Fond de la barre latérale : vert de la charte GULFCAM, en dégradé subtil pour
+     donner du relief sans s'éloigner de la couleur de marque demandée. */
+  --degrade-sidebar: linear-gradient(165deg, #12603C 0%, #0D5031 55%, #0A3D26 100%);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+html, body { overflow-x: hidden; }
+
+body {
+  margin: 0;
+  /* Réduit uniformément la taille de tout (texte, tableaux, formulaires, graphiques) */
+  zoom: 0.88;
+  background: var(--degrade-app);
+  background-attachment: fixed;
+  color: var(--encre);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .display {
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* Titres de tableaux/sections (ex. "Situation de trésorerie par compte") */
+h3 { color: var(--marque-vert-profond); }
+
+.chiffre {
+  font-family: 'IBM Plex Mono', 'Courier New', monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+a { color: inherit; }
+button { font-family: inherit; cursor: pointer; }
+::selection { background: var(--marque-jaune-fond); }
+
+/* ---------- Signature graphique : liseré tricolore ---------- */
+.liegue-marque {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--marque-rouge) 0%, var(--marque-jaune) 50%, var(--marque-vert) 100%);
+  border-radius: 999px;
+  opacity: 0.9;
+}
+
+/* ---------- Boutons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(0,0,0,0.10); }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.btn-primaire { background: var(--marque-rouge); color: white; }
+.btn-primaire:hover { background: var(--marque-rouge-sombre); }
+.btn-fantome { background: transparent; border-color: var(--bordure); color: var(--encre); }
+.btn-fantome:hover { border-color: var(--marque-rouge); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- Barres de progression (emprunts, etc.) ---------- */
+@keyframes remplir-barre { from { width: 0; } }
+.barre-progression > div {
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: remplir-barre 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.35) 50%, transparent 100%);
+  background-size: 200% 100%;
+}
+
+/* ---------- Indicateur de chargement ---------- */
+@keyframes tourner { to { transform: rotate(360deg); } }
+.chargement-spin {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bordure);
+  border-top-color: var(--marque-rouge);
+  border-radius: 50%;
+  animation: tourner 0.7s linear infinite;
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+
+/* ---------- Badges / pastilles de statut ---------- */
+.badge-statut, select { transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+
+/* ---------- Lignes de tableau ---------- */
+tbody tr { transition: background-color 0.12s ease; }
+
+/* ---------- Cartes cliquables (lignes d'emprunt, etc.) ---------- */
+.carte { transition: box-shadow 0.2s ease, transform 0.2s ease; }
+.carte-cliquable:hover { box-shadow: 0 6px 18px rgba(0,0,0,0.09); transform: translateY(-2px); }
+
+/* ---------- Cartes ---------- */
+@keyframes carte-entree {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.carte {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--radius);
+  box-shadow: var(--ombre);
+  animation: carte-entree 0.3s ease both;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.carte:hover {
+  box-shadow: 0 4px 16px rgba(15, 23, 19, 0.09);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carte { animation: none; }
+}
+
+/* ---------- Formulaires ---------- */
+input, select, textarea {
+  font-family: inherit;
+  font-size: 14px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--bordure);
+  background: white;
+  color: var(--encre);
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--marque-rouge);
+  outline-offset: 1px;
+}
+label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--encre-doux);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-admin { background: var(--marque-jaune-fond); color: #7A5A04; }
+.badge-acces_complet { background: var(--succes-fond); color: var(--succes); }
+.badge-saisie { background: #E5EBF5; color: #2A4A7A; }
+.badge-lecture_seule { background: #EEF0EE; color: var(--encre-doux); }
+.badge-exploitation { background: var(--succes-fond); color: var(--succes); }
+.badge-hors_exploitation { background: var(--marque-jaune-fond); color: #7A5A04; }
+.badge-structure { background: #EDEDF2; color: #454A6B; }
+
+/* ---------- Tables ---------- */
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--encre-doux);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bordure);
+  white-space: nowrap;
+}
+td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #EFEEE8;
+  font-size: 14px;
+}
+tr:last-child td { border-bottom: none; }
+.tableau-compact th, .tableau-compact td { font-size: 11px; padding: 5px 7px; }
+
+/* Variante légèrement plus grande (lignes + police) pour les tableaux où la
+   lecture doit rester confortable malgré moins de colonnes — Encaissements
+   et décaissements par catégorie, Échéances à venir. */
+.tableau-confort th, .tableau-confort td { font-size: 12.5px; padding: 8px 10px; }
+
+/* ---------- Animations du menu ---------- */
+@keyframes glisser-entree {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.lien-nav {
+  transition: background-color 0.18s ease, color 0.18s ease, padding-left 0.18s ease, box-shadow 0.18s ease;
+  animation: glisser-entree 0.35s ease both;
+}
+.lien-nav:hover { background-color: rgba(255,255,255,0.08) !important; padding-left: 15px; }
+.lien-nav:active { transform: scale(0.98); }
+.lien-nav span.chiffre { transition: color 0.18s ease; }
+.lien-nav:hover span.chiffre { color: var(--marque-jaune) !important; }
+
+/* Ligne de détail par banque, repliée à l'écran — mais toujours visible à
+   l'impression, pour garder le détail complet sur le document imprimé. */
+tr.ligne-repliee { display: none; }
+@media print {
+  tr.ligne-repliee { display: table-row !important; }
+}
+tbody tr:hover { background: #FBFAF7; }
+
+.entete-impression { display: none; align-items: center; gap: 12px; margin-bottom: 16px; }
+
+@keyframes clignoter-alerte {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.alerte-clignotante {
+  animation: clignoter-alerte 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .alerte-clignotante, .barre-progression > div, .chargement-spin { animation: none; }
+}
+
+/* ---------- Impression (brouillards, tableau de bord) ---------- */
+@page {
+  size: landscape;
+  margin: 10mm;
+}
+@media print {
+  body { zoom: 0.78; background: white; }
+  aside, .no-print { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .entete-impression { display: flex !important; margin-bottom: 8px !important; }
+  .carte {
+    box-shadow: none;
+    border: 1px solid #ccc;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 8px !important;
+  }
+  /* Chaque grande section du tableau de bord démarre sur une nouvelle page,
+     pour que l'impression complète reste lisible et bien cadrée plutôt que
+     de couper les tableaux au milieu d'une page. */
+  .page-impression { break-after: page; page-break-after: always; }
+  /* Les conteneurs à défilement horizontal doivent s'afficher en entier à l'impression,
+     sinon seule la portion visible à l'écran serait imprimée. */
+  .tableau-impression {
+    overflow: visible !important;
+    width: 100% !important;
+  }
+  .tableau-impression table {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 10px !important;
+  }
+  .tableau-impression td, .tableau-impression th {
+    padding: 3px 6px !important;
+  }
+}
