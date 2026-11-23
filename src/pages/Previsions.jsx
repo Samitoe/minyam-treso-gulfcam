@@ -109,7 +109,7 @@ export default function Previsions() {
 
       <div className="no-print" style={{ display: 'flex', gap: 8, margin: '0 0 16px' }}>
         <button onClick={() => exporterPDF('previsions.pdf', 'Prévisions', [{ entetes: ['Date', 'Libellé', 'Compte', 'Catégorie', 'Sens', 'Montant', 'Statut'], lignes: filtrees.map((p) => [formaterDate(p.date_prevue), p.libelle, p.comptes?.nom || '', p.categories?.nom || '', p.sens, formaterMontant(p.montant), p.statut]) }])} className="btn btn-fantome">Exporter PDF</button>
-        <button onClick={() => exporterExcel('previsions.xlsx', [{ nom: 'Prévisions', entetes: ['Date', 'Libellé', 'Compte', 'Catégorie', 'Sens', 'Montant', 'Statut'], lignes: filtrees.map((p) => [p.date_prevue, p.libelle, p.comptes?.nom || '', p.categories?.nom || '', p.sens, p.montant, p.statut]) }])} className="btn btn-fantome">Exporter Excel</button>
+        <button onClick={() => exporterExcel('previsions.xlsx', [{ nom: 'Prévisions', titre: 'Prévisions', entetes: ['Date', 'Libellé', 'Compte', 'Catégorie', 'Sens', 'Montant', 'Statut'], lignes: filtrees.map((p) => [formaterDate(p.date_prevue), p.libelle, p.comptes?.nom || '', p.categories?.nom || '', p.sens, p.montant, p.statut]) }])} className="btn btn-fantome">Exporter Excel</button>
         <button onClick={() => exporterCsv('previsions.csv', ['Date', 'Libellé', 'Compte', 'Catégorie', 'Sens', 'Montant', 'Statut'], filtrees.map((p) => [p.date_prevue, p.libelle, p.comptes?.nom || '', p.categories?.nom || '', p.sens, p.montant, p.statut]))} className="btn btn-fantome">Exporter CSV</button>
         <button onClick={() => window.print()} className="btn btn-primaire">🖶 Imprimer</button>
       </div>

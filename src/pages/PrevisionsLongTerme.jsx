@@ -172,7 +172,7 @@ export default function PrevisionsLongTerme() {
           return (
             <>
               <button onClick={() => exporterPDF('previsions_long_terme.pdf', 'Prévisions long terme', [{ entetes, lignes: lignesFormatees }])} className="btn btn-fantome">Exporter PDF</button>
-              <button onClick={() => exporterExcel('previsions_long_terme.xlsx', [{ nom: 'Prévisions LT', entetes, lignes }])} className="btn btn-fantome">Exporter Excel</button>
+              <button onClick={() => exporterExcel('previsions_long_terme.xlsx', [{ nom: 'Prévisions LT', titre: 'Prévisions long terme', entetes, lignes: lignes.map((l) => l.map((v, i) => (i === 4 ? formaterDate(v) : v))) }])} className="btn btn-fantome">Exporter Excel</button>
               <button onClick={() => exporterCsv('previsions_long_terme.csv', entetes, lignes)} className="btn btn-fantome">Exporter CSV</button>
               <button onClick={() => window.print()} className="btn btn-primaire">🖶 Imprimer</button>
             </>

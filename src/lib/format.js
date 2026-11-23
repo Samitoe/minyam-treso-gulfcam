@@ -73,61 +73,131 @@ export function exporterCsv(nomFichier, entetes, lignes) {
   URL.revokeObjectURL(url)
 }
 
-// feuilles = [{ nom: 'Feuille1', entetes: [...], lignes: [[...], ...] }, ...]
-// feuilles = [{ nom: 'Feuille1', entetes: [...], lignes: [[...], ...] }, ...]
+// Une ligne dont la 1ère colonne commence par "Total", "Sous-total", "Solde
+// de fin/théorique/net" etc. est mise en évidence (vert, gras, blanc) dans
+// le PDF et l'Excel — même traitement que la ligne de total des tableaux à
+// l'écran.
+const EST_LIGNE_TOTAL = /^(total|sous-total|solde de fin|solde théorique|solde net)/i
+
+// Mêmes couleurs de marque que le PDF (RGB [21,108,58] / [13,80,49]), au
+// format ARGB attendu par ExcelJS.
+const EXCEL_VERT = 'FF156C3A'
+const EXCEL_VERT_PROFOND = 'FF0D5031'
+const EXCEL_GRIS = 'FF787878'
+const EXCEL_FOND_ALTERNE = 'FFFAF9F5'
+const EXCEL_BLANC = 'FFFFFFFF'
+
+// feuilles = [{ nom: 'Feuille1', titre: 'Titre affiché en haut' (optionnel),
+//               entetes: [...], lignes: [[...], ...] }, ...]
+// Reproduit, dans le classeur Excel, la même mise en forme que l'export PDF
+// (exporterPDF ci-dessous) : bandeau de titre + date en haut, en-tête vert
+// marque avec texte blanc gras, lignes alternées, colonnes de montants
+// alignées à droite avec séparateur de milliers, et lignes de total mises en
+// évidence en vert — pour que l'extraction Excel s'affiche à l'identique de
+// l'extraction PDF déjà en place.
 export async function exporterExcel(nomFichier, feuilles) {
-  const XLSX = await import('xlsx')
-  const classeur = XLSX.utils.book_new()
+  const ExcelJS = (await import('exceljs')).default
+  const classeur = new ExcelJS.Workbook()
+  classeur.creator = 'Gulfcam Tréso App'
+  classeur.created = new Date()
 
   // Supabase renvoie les colonnes "numeric" sous forme de texte (ex. "422500000"),
-  // pas de vrai nombre JS — Excel les traite alors comme du texte : alignées à
-  // gauche, sans séparateur de milliers, colonnes trop étroites. On détecte et
-  // convertit ici, une fois pour toutes, pour que l'export Excel soit toujours
-  // propre quelle que soit la page d'où il part.
+  // pas de vrai nombre JS — Excel les traiterait alors comme du texte : alignées
+  // à gauche, sans séparateur de milliers. On détecte et convertit ici, une
+  // fois pour toutes, pour que l'export Excel soit toujours propre quelle que
+  // soit la page d'où il part.
   const estNombre = (v) => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)))
 
   feuilles.forEach((f) => {
-    const lignesConverties = f.lignes.map((ligne) => ligne.map((v) => (estNombre(v) ? Number(v) : v)))
-    const feuille = XLSX.utils.aoa_to_sheet([f.entetes, ...lignesConverties])
-
+    const feuille = classeur.addWorksheet(f.nom.slice(0, 31), { views: [{ showGridLines: false }] })
     const nbColonnes = f.entetes.length
-    const largeurs = []
-    const formatNombre = []
-    for (let col = 0; col < nbColonnes; col++) {
-      let largeurMax = String(f.entetes[col] ?? '').length
-      let colonneNumerique = true
+    const lignesConverties = f.lignes.map((ligne) => ligne.map((v) => (estNombre(v) ? Number(v) : v)))
+
+    // Colonne numérique = toutes ses valeurs (non vides) sont de vrais nombres
+    // — alignée à droite avec séparateur de milliers, comme dans le PDF.
+    const colonneNumerique = f.entetes.map((_, col) => {
+      const valeurs = lignesConverties.map((l) => l[col]).filter((v) => v !== '' && v !== null && v !== undefined)
+      return valeurs.length > 0 && valeurs.every((v) => typeof v === 'number')
+    })
+
+    let ligneCourante = 1
+
+    // Bandeau titre + date de génération, comme l'en-tête de chaque page PDF.
+    if (f.titre) {
+      feuille.mergeCells(ligneCourante, 1, ligneCourante, Math.max(nbColonnes, 1))
+      const celluleTitre = feuille.getCell(ligneCourante, 1)
+      celluleTitre.value = f.titre
+      celluleTitre.font = { name: 'Calibri', size: 14, bold: true, color: { argb: EXCEL_VERT_PROFOND } }
+      celluleTitre.alignment = { vertical: 'middle' }
+      feuille.getRow(ligneCourante).height = 22
+      ligneCourante++
+
+      feuille.mergeCells(ligneCourante, 1, ligneCourante, Math.max(nbColonnes, 1))
+      const celluleDate = feuille.getCell(ligneCourante, 1)
+      celluleDate.value = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date())
+      celluleDate.font = { name: 'Calibri', size: 10, italic: true, color: { argb: EXCEL_GRIS } }
+      ligneCourante += 2 // + une ligne vide avant le tableau
+    }
+
+    const ligneEnTete = ligneCourante
+    f.entetes.forEach((entete, col) => {
+      const cellule = feuille.getCell(ligneEnTete, col + 1)
+      cellule.value = entete
+      cellule.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: EXCEL_BLANC } }
+      cellule.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_VERT } }
+      cellule.alignment = { horizontal: colonneNumerique[col] ? 'right' : 'left', vertical: 'middle' }
+    })
+    feuille.getRow(ligneEnTete).height = 20
+    ligneCourante++
+
+    lignesConverties.forEach((ligne, idxLigne) => {
+      const estTotal = EST_LIGNE_TOTAL.test(String(ligne[0] ?? ''))
+      const ligneExcel = ligneCourante
+      ligne.forEach((v, col) => {
+        const cellule = feuille.getCell(ligneExcel, col + 1)
+        cellule.value = v === '' || v === null || v === undefined ? null : v
+        cellule.alignment = { horizontal: colonneNumerique[col] ? 'right' : 'left', vertical: 'middle' }
+        if (colonneNumerique[col] && typeof v === 'number') cellule.numFmt = '#,##0'
+        if (estTotal) {
+          cellule.font = { name: 'Calibri', size: 10, bold: true, color: { argb: EXCEL_BLANC } }
+          cellule.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_VERT } }
+        } else {
+          cellule.font = { name: 'Calibri', size: 10 }
+          // Lignes alternées (même rendu que alternateRowStyles côté PDF).
+          if (idxLigne % 2 === 1) cellule.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EXCEL_FOND_ALTERNE } }
+        }
+      })
+      ligneCourante++
+    })
+
+    // Largeurs de colonnes — même heuristique que l'ancien export.
+    f.entetes.forEach((entete, col) => {
+      let largeurMax = String(entete ?? '').length
       lignesConverties.forEach((ligne) => {
         const v = ligne[col]
         if (v === '' || v === null || v === undefined) return
-        if (typeof v !== 'number') colonneNumerique = false
         const texte = typeof v === 'number' ? v.toLocaleString('fr-FR') : String(v)
         if (texte.length > largeurMax) largeurMax = texte.length
       })
-      largeurs.push({ wch: Math.min(Math.max(largeurMax + 2, 10), 45) })
-      formatNombre.push(colonneNumerique)
-    }
-    feuille['!cols'] = largeurs
+      feuille.getColumn(col + 1).width = Math.min(Math.max(largeurMax + 2, 10), 45)
+    })
 
-    // Applique un format numérique natif Excel (séparateurs de milliers,
-    // alignement à droite automatique) aux colonnes entièrement numériques.
-    const plage = XLSX.utils.decode_range(feuille['!ref'])
-    for (let r = plage.s.r + 1; r <= plage.e.r; r++) {
-      for (let c = plage.s.c; c <= plage.e.c; c++) {
-        if (!formatNombre[c]) continue
-        const cellule = feuille[XLSX.utils.encode_cell({ r, c })]
-        if (cellule && cellule.t === 'n') cellule.z = '#,##0'
-      }
-    }
-
-    XLSX.utils.book_append_sheet(classeur, feuille, f.nom.slice(0, 31))
+    // En-tête figé à l'écran — pratique pour les tableaux longs (comme un
+    // tableau qui tiendrait sur plusieurs pages PDF).
+    feuille.views = [{ state: 'frozen', ySplit: ligneEnTete, showGridLines: false }]
   })
-  XLSX.writeFile(classeur, nomFichier)
-}
 
-// Une ligne dont la 1ère colonne commence par "Total", "Sous-total", "Solde
-// de fin/théorique/net" etc. est mise en évidence (vert, gras, blanc) dans
-// le PDF — même traitement que la ligne de total des tableaux à l'écran.
-const EST_LIGNE_TOTAL = /^(total|sous-total|solde de fin|solde théorique|solde net)/i
+  const tampon = await classeur.xlsx.writeBuffer()
+  const blob = new Blob([tampon], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  const url = URL.createObjectURL(blob)
+  const lien = document.createElement('a')
+  lien.href = url
+  lien.download = nomFichier
+  document.body.appendChild(lien)
+  lien.click()
+  document.body.removeChild(lien)
+  URL.revokeObjectURL(url)
+}
 
 // titre : titre affiché en haut du PDF. sections = [{ titre: 'Section', entetes: [...], lignes: [[...], ...] }, ...]
 // options.orientation : 'landscape' (défaut) ou 'portrait' — forcé pour tout le document.
