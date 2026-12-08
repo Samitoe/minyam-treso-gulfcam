@@ -27,14 +27,30 @@ export function dateEnChaine(d) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
+// Une date invalide ou mal formée (donnée corrompue, format inattendu venant
+// de la base) ne doit jamais faire planter toute la page : Intl.DateTimeFormat
+// lève une RangeError sur une Date invalide, qui remonterait sans filet
+// jusqu'à React et viderait tout l'écran. On protège donc chaque formatage.
 export function formaterDate(dateStr) {
   if (!dateStr) return '—'
-  return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(dateStr + 'T00:00:00'))
+  try {
+    const d = new Date(dateStr + 'T00:00:00')
+    if (isNaN(d.getTime())) return String(dateStr)
+    return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(d)
+  } catch {
+    return String(dateStr)
+  }
 }
 
 export function formaterDateCourte(dateStr) {
   if (!dateStr) return '—'
-  return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit' }).format(new Date(dateStr + 'T00:00:00'))
+  try {
+    const d = new Date(dateStr + 'T00:00:00')
+    if (isNaN(d.getTime())) return String(dateStr)
+    return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit' }).format(d)
+  } catch {
+    return String(dateStr)
+  }
 }
 
 // Renvoie {debut, fin} (chaînes AAAA-MM-JJ) de la semaine ISO contenant `date` (lundi -> dimanche)

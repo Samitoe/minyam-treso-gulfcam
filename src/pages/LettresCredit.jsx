@@ -10,7 +10,7 @@ const LIBELLES_STATUT = { en_cours: 'En cours', soldee: 'Soldée', en_retard: 'E
 const MARKETEURS_SUGGERES = ['Total', 'Tradex', 'Gulfcam', 'Neptune', 'Bocom']
 const VIDE_REMB = { categorie_source: 'marketeur', source_libre: 'Total', facturation_id: '', montant: '', date_reglement: aujourdHui(), reference: '', notes: '' }
 const VIDE_FACT = { categorie_source: 'marketeur', source_libre: 'Total', montant: '', date_facturation: aujourdHui(), date_echeance: '', reference: '', notes: '' }
-const nomFichier = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9-_]+/g, '_').toLowerCase()
+const nomFichier = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9-_]+/g, '_').toLowerCase()
 
 export default function LettresCredit() {
   const { peutModifier, peutSaisir } = useAuth()
