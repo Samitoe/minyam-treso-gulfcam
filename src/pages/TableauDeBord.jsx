@@ -355,7 +355,7 @@ export default function TableauDeBord() {
       .filter((e) => e.date_echeance >= auj && e.date_echeance <= limite)
       .map((e) => ({ date: e.date_echeance, libelle: e.previsions_long_terme?.libelle, sens: e.previsions_long_terme?.sens, montant: Number(e.montant), categorie: e.previsions_long_terme?.categories?.nom, source: 'Long terme' }))
 
-    return [...depuisCourt, ...depuisLong].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8)
+    return [...depuisCourt, ...depuisLong].sort((a, b) => a.date.localeCompare(b.date))
   }, [previsions, echeancesLT, auj])
 
   if (chargement) return <div style={{ color: 'var(--encre-doux)' }}><span className="chargement-spin"></span>Chargement du tableau de bord…</div>
